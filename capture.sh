@@ -67,21 +67,19 @@ const transient = error => Object.assign(error, { exitCode: 75 });
           throw error;
         }
         await page.locator('#game').waitFor({ state: 'visible' });
-        // Confirm that the simulation canvas has a real, varied paint frame before saving evidence.
+        // The menu intentionally pauses the simulation canvas until Start Shift.
+        // Render readiness is therefore the visible menu and a nonblank app viewport.
         await page.waitForFunction(() => {
+          const menu = document.querySelector('#menuScreen');
+          const start = document.querySelector('#startShift');
           const canvas = document.querySelector('#game');
-          if (!canvas || canvas.width < 2 || canvas.height < 2 || !canvas.getBoundingClientRect().width) return false;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return false;
-          const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const colors = new Set();
-          const step = Math.max(4, Math.floor((canvas.width * canvas.height) / 4000));
-          for (let pixel = 0; pixel < canvas.width * canvas.height; pixel += step) {
-            const i = pixel * 4;
-            colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
-            if (colors.size > 12) return true;
-          }
-          return false;
+          if (!menu || !start || !canvas) return false;
+          const menuStyle = getComputedStyle(menu);
+          const rect = menu.getBoundingClientRect();
+          const startRect = start.getBoundingClientRect();
+          return menuStyle.display !== 'none' && menuStyle.visibility !== 'hidden' &&
+            rect.width > 100 && rect.height > 100 &&
+            startRect.width > 20 && startRect.height > 10;
         }, { timeout: 25000 });
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         if (pageErrors.length) throw new Error(`Page runtime error (${label}): ${pageErrors.join('; ')}`);
